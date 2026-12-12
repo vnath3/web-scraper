@@ -1,0 +1,26 @@
+# 7-day test (Dec 2026): real estate brokers in Chhatrapati Sambhaji Nagar.
+category: "real estate agent"
+location: "Chhatrapati Sambhaji Nagar"
+sub_areas:
+  - "Jalna Road"
+  - "Beed Bypass"
+  - "Garkheda"
+  - "CIDCO"
+  - "Satara Parisar"
+  - "Osmanpura"
+radius_meters: 5000
+require_phone: true
+enrichment:
+  enabled: false
+  source: "justdial"
+  max_leads_per_run: 50
+api_budget:
+  max_calls_per_month: 8000
+  warn_at_percent: 80
+niche_keywords:
+  residential: ["flat", "apartment", "residential", "homes", "housing", "bhk"]
+  plots_land: ["plot", "land", "na plot", "agricultural", "farm land", "jamin"]
+  commercial: ["commercial", "shop", "office", "showroom", "warehouse"]
+  rental: ["rent", "rental", "lease", "pg", "kiraya"]
+outreach:
+  demo: "broker"   # flowgridlabs.com/demos/broker/

@@ -24,6 +24,8 @@ Edit `.env` and fill in `GOOGLE_PLACES_API_KEY=your-key-here`.
 python main.py run --config config/sources.yaml
 python main.py run --config config/sources_clinic.yaml
 python main.py run --config config/sources_wholesaler.yaml
+python main.py run --config config/sources_broker.yaml     # 7-day test: real estate brokers
+python main.py run --config config/sources_coaching.yaml   # 7-day test: coaching institutes
 ```
 
 ```bash

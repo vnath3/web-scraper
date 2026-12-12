@@ -1,0 +1,26 @@
+# 7-day test (Dec 2026): coaching / tuition institutes in Chhatrapati Sambhaji Nagar.
+category: "coaching classes"
+location: "Chhatrapati Sambhaji Nagar"
+sub_areas:
+  - "Osmanpura"
+  - "Kranti Chowk"
+  - "Garkheda"
+  - "CIDCO"
+  - "Jawahar Colony"
+  - "Samarth Nagar"
+radius_meters: 5000
+require_phone: true
+enrichment:
+  enabled: false
+  source: "justdial"
+  max_leads_per_run: 50
+api_budget:
+  max_calls_per_month: 8000
+  warn_at_percent: 80
+niche_keywords:
+  school_tuition: ["tuition", "tutorial", "classes for", "ssc", "cbse", "icse", "school"]
+  competitive: ["neet", "jee", "mht-cet", "cet", "iit", "medical", "engineering entrance"]
+  govt_exams: ["mpsc", "upsc", "police bharti", "banking", "ssc cgl", "competitive exam"]
+  skills: ["english speaking", "spoken english", "computer", "coding", "abacus"]
+outreach:
+  demo: "coaching"   # flowgridlabs.com/demos/coaching/
