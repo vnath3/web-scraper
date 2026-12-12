@@ -63,5 +63,7 @@ making structural changes.
 - clinic (`config/sources_clinic.yaml`)
 - wholesaler (`config/sources_wholesaler.yaml`)
 - salon (`config/sources_salon.yaml`)
+- real estate broker (`config/sources_broker.yaml`) — 7-day test, Dec 2026
+- coaching institute (`config/sources_coaching.yaml`) — 7-day test, Dec 2026
 
 Update this section whenever a new vertical config is added.
