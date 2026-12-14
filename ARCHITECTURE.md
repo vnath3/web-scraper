@@ -14,7 +14,7 @@ Each vertical config (e.g. `config/sources.yaml`, `config/sources_clinic.yaml`,
 - `category` — the business type to search for
 - `location` — the city/region
 - `sub_areas` — a list of localities searched individually
-- `radius_meters` — search radius
+- `radius_meters` — how far from each sub-area's centre to search
 - `require_phone` — whether phone presence is required to qualify
 - `enrichment` — enabled flag, source (justdial/indiamart), max_leads_per_run
 - `api_budget` — max_calls_per_month, warn_at_percent
