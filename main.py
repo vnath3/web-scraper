@@ -80,6 +80,9 @@ def run_stream(config_path: str, force_rescrape: bool = False) -> Iterator[str]:
     # place_id -> (basic search result, sub_area it was found in)
     found: Dict[str, Dict[str, Any]] = {}
 
+    if config.zone:
+        yield f"Zone: {config.zone}"
+
     for sub_area in config.sub_areas:
         last_scraped_at = get_subarea_last_scraped(config.category, sub_area)
         if last_scraped_at and not force_rescrape:
