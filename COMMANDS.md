@@ -119,6 +119,19 @@ touching a terminal:
   it through the same `SourceConfig` pydantic model the CLI uses. Won't
   silently overwrite an existing file; requires an explicit "Overwrite
   existing config" checkbox.
+- **Send WhatsApp** (per lead row) opens a `wa.me` click-to-chat link in a
+  new tab with an outreach message pre-filled, picked by the lead's
+  `segment_tag` and merging in its name and niche. This does not send
+  anything automatically — WhatsApp opens with a draft, and you review and
+  press send yourself. A "Message preview" column shows the exact text
+  before you click, and leads with no mobile number (missing or landline) show "(no mobile
+  number)" instead of a link. Message wording lives in
+  `config/message_templates.yaml`, one template per `segment_tag`
+  (`no_digital_presence`, `reputation_angle`, `visibility_angle`,
+  `general_outreach`) — edit that file to change the copy, no code change
+  needed. Its `business_labels` block sets how each niche or category reads
+  in a message (`school_tuition` becomes "tuition centre"); add a line there
+  when you add a vertical.
 - **Run Scraper** (appears once a config is saved or selected from the
   dropdown of everything in `config/`) shows current API budget usage,
   warns before a run that would push close to the monthly limit, and
