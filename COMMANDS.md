@@ -26,6 +26,17 @@ python main.py run --config config/sources_clinic.yaml
 python main.py run --config config/sources_wholesaler.yaml
 ```
 
+Coaching classes are split into one config per city zone, so each can be
+run on its own:
+
+```bash
+python main.py run --config config/sources_coaching_core.yaml
+python main.py run --config config/sources_coaching_north.yaml
+python main.py run --config config/sources_coaching_south.yaml
+python main.py run --config config/sources_coaching_east.yaml
+python main.py run --config config/sources_coaching_west.yaml
+```
+
 ```bash
 python main.py run --config config/sources.yaml --force-rescrape
 ```

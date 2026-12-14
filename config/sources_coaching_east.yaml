@@ -1,0 +1,24 @@
+category: "coaching classes"
+location: "Chhatrapati Sambhaji Nagar"
+zone: "east"
+sub_areas:
+  - "Cidco"
+  - "Mukundwadi"
+  - "Chikalthana"
+  - "Thakare Nagar"
+radius_meters: 2000
+require_phone: true
+enrichment:
+  enabled: false
+  source: "justdial"
+  max_leads_per_run: 50
+api_budget:
+  max_calls_per_month: 8000
+  warn_at_percent: 80
+niche_keywords:
+  school_tuition: ["tuition", "tutorial", "classes", "ssc", "cbse", "icse", "8th 9th 10th"]
+  competitive: ["neet", "jee", "mht-cet", "iit", "medical entrance", "engineering entrance"]
+  govt_exams: ["mpsc", "upsc", "police bharti", "banking", "ssc cgl", "competitive exam"]
+  skills: ["spoken english", "computer classes", "coding", "abacus"]
+outreach:
+  demo: "coaching"

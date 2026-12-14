@@ -63,5 +63,6 @@ making structural changes.
 - clinic (`config/sources_clinic.yaml`)
 - wholesaler (`config/sources_wholesaler.yaml`)
 - salon (`config/sources_salon.yaml`)
+- coaching classes, split by zone (`config/sources_coaching_{core,north,south,east,west}.yaml`)
 
 Update this section whenever a new vertical config is added.

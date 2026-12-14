@@ -148,3 +148,12 @@ taps and sends each one.
   columns — no new tables or columns.
 - **Output folder is git-ignored** — it holds prospects' phone numbers.
 
+## Directional zones are one config file per zone, using the same category
+
+A vertical can be split into `core`/`north`/`south`/`east`/`west` with one
+config per zone and an optional `zone` field. This lets a city be scraped
+in affordable pieces. `zone` is a label: the search is still driven by
+`sub_areas`. All zones of a vertical keep the same `category`, so
+`scraped_subareas` and the dashboard treat them as one vertical. Each
+sub-area must therefore belong to only one zone — the second zone to list
+it would skip it. `tests/test_zones.py` checks this.
