@@ -15,8 +15,10 @@ from leadgen import storage
 TEXT_SEARCH_URL = "https://places.googleapis.com/v1/places:searchText"
 PLACE_DETAILS_URL = "https://places.googleapis.com/v1/places/{place_id}"
 
+# nextPageToken must be listed, or Google leaves it out and paging stops at page 1.
 TEXT_SEARCH_FIELD_MASK = (
-    "places.id,places.displayName,places.formattedAddress,places.location"
+    "places.id,places.displayName,places.formattedAddress,places.location,"
+    "nextPageToken"
 )
 # Same billing tier as TEXT_SEARCH_FIELD_MASK (types and location are Pro).
 LOCATE_AREA_FIELD_MASK = "places.displayName,places.location,places.types"

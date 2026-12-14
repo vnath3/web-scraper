@@ -46,6 +46,24 @@ class LocateTests(unittest.TestCase):
         self.assertIsNone(self.locate([]))
 
 
+class PagingTests(unittest.TestCase):
+    def test_follows_next_page_token(self):
+        def fake(method, url, headers, body, counter, endpoint):
+            # Like Google: the token is only returned when the field mask asks for it.
+            page = int(body.get("pageToken", 0))
+            data = {"places": [{"id": f"p{page}"}]}
+            if "nextPageToken" in headers["X-Goog-FieldMask"].split(","):
+                data["nextPageToken"] = str(page + 1)
+            self.assertEqual(body["locationRestriction"], {"box": 1})
+            return data
+
+        with patch.object(places_client, "_get_api_key", return_value="k"), patch.object(
+            places_client, "_request_with_retry", side_effect=fake
+        ), patch.object(places_client.time, "sleep"):
+            results = places_client.text_search("bakery", {"box": 1})
+        self.assertEqual([r["place_id"] for r in results], ["p0", "p1", "p2"])
+
+
 class RunTests(unittest.TestCase):
     def test_only_in_range_places_cost_a_details_call(self):
         with TemporaryDirectory() as tmp:
