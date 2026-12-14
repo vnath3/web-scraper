@@ -213,6 +213,15 @@ SQLite's `mode=ro`, so no accidental writes) at `http://localhost:8501`:
   shown in that tab, not the whole table.
 - The header shows current-month API usage (`calls used / budget`), read
   from the same `api_call_log` table the CLI writes to.
+- **Send WhatsApp** per lead row opens a `wa.me` click-to-chat link in a
+  new tab with an outreach message pre-filled — chosen by the lead's
+  `segment_tag`, merging in its name and niche (falling back to the
+  category if niche is unspecified). This is link generation only: no
+  automation, no WhatsApp API, nothing sends itself — you still review the
+  draft in WhatsApp and press send. A "Message preview" column shows the
+  exact text before you click; leads with no usable phone show "(no phone
+  on file)" instead of a link. Wording is editable per `segment_tag` in
+  `config/message_templates.yaml`.
 
 This is a local-only tool with no authentication — don't expose it beyond
 your own machine.

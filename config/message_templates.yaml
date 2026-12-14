@@ -1,0 +1,26 @@
+# WhatsApp outreach message templates, one per lead segment_tag.
+#
+# Placeholders: {name} (lead's business name) and {niche} (lead's niche_tag,
+# falling back to category if niche_tag is missing/unspecified) are merged
+# in by leadgen/messaging.py before the message is opened in WhatsApp.
+#
+# Edit freely — these are seed copy, not final. A missing segment_tag at
+# send time falls back to general_outreach.
+
+no_digital_presence: |
+  Namaste {name}, I came across your {niche} on Google. I help local businesses
+  in Sambhajinagar get a simple online page so customers can find you, see your
+  services, and message you directly on WhatsApp. I've actually made a quick
+  sample for a business like yours - can I share it? No cost to look.
+reputation_angle: |
+  Namaste {name}, I saw your {niche} online. I help local businesses here present
+  themselves better online and turn more of the people who find you into actual
+  customers. I've put together a quick example - mind if I share it?
+visibility_angle: |
+  Namaste {name}, I noticed your {niche} online but it doesn't seem to be getting
+  much visibility yet. I help Sambhajinagar businesses get found by more local
+  customers. I made a small sample for you - can I send it across?
+general_outreach: |
+  Namaste {name}, I help local businesses in Sambhajinagar with a simple,
+  effective online presence so customers can find and contact you easily. I've
+  made a quick sample for a {niche} like yours - can I share it?

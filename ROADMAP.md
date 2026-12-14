@@ -28,6 +28,34 @@ session doesn't mistake a scoped-out feature for a missing bug.
   - Also still true: no sync to any external CRM.
 - **Multi-user access to the dashboard** — currently single-user,
   local-only, no auth.
+- **Engagement / demo-link tracking (persistent-store half)** — the
+  browser-side event firing can be built against the demo pages
+  independently, but the capture endpoint and `link_events` storage cannot
+  ship until a persistent host exists (same dependency as dashboard
+  deployment). Tracked separately so the demo-JS half isn't mistaken for
+  "done" when only the storage half is blocked.
+- **Multi-client (multi-tenant) engagement analytics** — v1 is
+  single-tenant (our own leads). The `link_events` schema carries a
+  `tenant_id` column from day one so this is a filter/config change later,
+  not a migration — but tenant isolation, per-tenant auth, and any
+  client-facing analytics view are explicitly out of scope for now.
+- **Client-facing "behind the scenes" analytics card** — a
+  demo/showcase concept (owner-facing traffic-source + engagement card) is
+  being designed separately as pure collateral, not wired to live data
+  yet. Listed here so it's on record as an intended future surface for the
+  same event data, not a missing piece.
+- **DPDP / consent model for behavior tracking** — gating item before
+  scaling volume or shipping the multi-client product (same category as the
+  existing TRAI/DND and DLT/SMS risks). v1 internal-use tracking proceeds;
+  a consenting-visitor + visible-notice model is required before the
+  sellable version.
+- **WhatsApp Business API / managed outreach product** — the dashboard's
+  "Send WhatsApp" action is deliberately just a `wa.me` link (manual
+  review, one message at a time — see DECISIONS.md). Moving to the actual
+  WhatsApp Business API (DLT registration, Meta template approval,
+  per-message cost) is only worth the onboarding lift if this becomes a
+  send-on-someone's-behalf managed product at volume, not for personal
+  low-volume use. Not started.
 
 ## BUILT (moved from above)
 

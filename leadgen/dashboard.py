@@ -28,6 +28,7 @@ from pydantic import ValidationError
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from leadgen.config_loader import SourceConfig, load_config  # noqa: E402
+from leadgen.messaging import build_message, build_whatsapp_url, load_templates  # noqa: E402
 from leadgen.storage import get_subarea_last_scraped  # noqa: E402
 from main import run_stream  # noqa: E402
 
@@ -35,6 +36,7 @@ _REPO_ROOT = Path(__file__).resolve().parent.parent
 DB_PATH = _REPO_ROOT / "data" / "leads.db"
 DEFAULT_CONFIG_PATH = _REPO_ROOT / "config" / "sources.yaml"
 CONFIG_DIR = _REPO_ROOT / "config"
+MESSAGE_TEMPLATES_PATH = _REPO_ROOT / "config" / "message_templates.yaml"
 
 STATUS_OPTIONS = ["new", "contacted", "no_answer", "converted", "rejected"]
 SEGMENT_TAGS = [
@@ -93,6 +95,12 @@ def _load_monthly_budget() -> int:
     if config.api_budget is None:
         return 8000
     return config.api_budget.max_calls_per_month
+
+
+def _load_message_templates() -> Dict[str, str]:
+    if not MESSAGE_TEMPLATES_PATH.exists():
+        return {}
+    return load_templates(MESSAGE_TEMPLATES_PATH)
 
 
 def _save_changes(changes: Dict[str, Dict[str, Optional[str]]]) -> None:
@@ -204,6 +212,21 @@ def _render_category_tab(category: str, category_df: pd.DataFrame) -> None:
     display_df = category_df[["place_id", *GRID_COLUMNS]].set_index("place_id").copy()
     display_df["follow_up_date"] = pd.to_datetime(display_df["follow_up_date"], errors="coerce")
 
+    templates = _load_message_templates()
+    lead_records = category_df.set_index("place_id").to_dict(orient="index")
+    whatsapp_urls = [build_whatsapp_url(lead_records[pid], templates) for pid in display_df.index]
+    display_df["whatsapp_message"] = [
+        build_message(lead_records[pid], templates) if url else "(no phone on file)"
+        for pid, url in zip(display_df.index, whatsapp_urls)
+    ]
+    display_df["whatsapp_url"] = whatsapp_urls
+
+    st.caption(
+        "**Send WhatsApp** opens WhatsApp with the message pre-filled in a new tab — "
+        "it does not send automatically. Review the message, then send it yourself. "
+        "Edit wording in `config/message_templates.yaml`."
+    )
+
     edited_df = st.data_editor(
         display_df,
         key=f"editor_{category}",
@@ -239,6 +262,15 @@ def _render_category_tab(category: str, category_df: pd.DataFrame) -> None:
             ),
             "enrichment_checked_at": st.column_config.TextColumn(
                 "Enrichment checked at", width="medium", disabled=True
+            ),
+            "whatsapp_message": st.column_config.TextColumn(
+                "Message preview", width="large", disabled=True
+            ),
+            "whatsapp_url": st.column_config.LinkColumn(
+                "Send WhatsApp",
+                width="small",
+                disabled=True,
+                display_text="Open WhatsApp",
             ),
         },
     )
