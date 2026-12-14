@@ -64,5 +64,7 @@ making structural changes.
 - wholesaler (`config/sources_wholesaler.yaml`)
 - salon (`config/sources_salon.yaml`)
 - coaching classes, split by zone (`config/sources_coaching_{core,north,south,east,west}.yaml`)
+- real estate broker (`config/sources_broker.yaml`) — 7-day test, Dec 2026
+- coaching institute (`config/sources_coaching.yaml`) — 7-day test, Dec 2026
 
 Update this section whenever a new vertical config is added.
