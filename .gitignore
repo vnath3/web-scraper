@@ -14,3 +14,6 @@ data/*.sqlite3
 
 # outreach lists contain prospects' phone numbers — never commit
 outreach/
+
+# fingerprint of the last published leads page
+data/leads_page_published.txt

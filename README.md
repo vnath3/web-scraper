@@ -6,8 +6,9 @@ filters them into qualified leads, and exports them to CSV.
 ## What it does
 
 1. Reads a category + location + list of sub-areas from `config/sources.yaml`.
-2. For each sub-area, runs a Text Search query (`"{category} in {sub_area}, {location}"`)
-   against the Places API and collects place IDs (deduped across sub-areas).
+2. For each sub-area, finds its centre on Google, then runs a Text Search query
+   (`"{category} in {sub_area}, {location}"`) limited to `radius_meters` around it
+   and collects place IDs (deduped across sub-areas).
 3. Fetches Place Details for each place (phone, website, rating, business status).
 4. Filters: a place qualifies as a lead if it's `OPERATIONAL` and has a phone
    number (or `require_phone: false` in config). Everything else is dropped
@@ -213,6 +214,15 @@ SQLite's `mode=ro`, so no accidental writes) at `http://localhost:8501`:
   shown in that tab, not the whole table.
 - The header shows current-month API usage (`calls used / budget`), read
   from the same `api_call_log` table the CLI writes to.
+- **Send WhatsApp** per lead row opens a `wa.me` click-to-chat link in a
+  new tab with an outreach message pre-filled — chosen by the lead's
+  `segment_tag`, merging in its name and niche (falling back to the
+  category if niche is unspecified). This is link generation only: no
+  automation, no WhatsApp API, nothing sends itself — you still review the
+  draft in WhatsApp and press send. A "Message preview" column shows the
+  exact text before you click; leads with no mobile number (missing or
+  landline) show "(no mobile number)" instead of a link. Wording is editable per `segment_tag` in
+  `config/message_templates.yaml`.
 
 This is a local-only tool with no authentication — don't expose it beyond
 your own machine.

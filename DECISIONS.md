@@ -44,6 +44,20 @@ silently upgrades the billing tier for that call — a mistake here is a
 billing mistake, not just a data mistake, so this boundary is treated as
 a hard constraint rather than a preference.
 
+## radius_meters is enforced around each sub-area's own centre
+
+Naming a sub-area in the query is only a hint to Google: an early run for
+one side of the city came back with mostly city-centre businesses. Each
+sub-area is therefore located first (one extra Text Search call, same
+billing tier), the search is restricted to a box around that point, and
+results in the box's corners are dropped by distance. This happens before
+Place Details, so out-of-area places don't use budget.
+
+The centre is looked up rather than stored in config so adding a vertical
+still only needs sub-area names. The run prints the place and coordinates
+it matched, so a wrong match is visible. A sub-area Google can't find is
+skipped and not marked as scraped.
+
 ## scraped_subareas tracking prevents re-spending budget on already-scraped areas
 
 Without this, every `run` would re-query every sub-area from scratch,
@@ -148,3 +162,159 @@ taps and sends each one.
   columns — no new tables or columns.
 - **Output folder is git-ignored** — it holds prospects' phone numbers.
 
+
+## Engagement events live in a separate `link_events` table, keyed to leads by uid = place_id
+
+Demo-link engagement (opens, scroll depth, time-on-page, section views) is
+stored in its own `link_events` table, not as columns on `leads`. A lead
+has many events over time (multiple visits, multiple sections per visit),
+so it's a one-to-many relationship — the same shape as `api_call_log` and
+`scraped_subareas`, which are already separate tables rather than columns
+on `leads`. Flattening events onto the `leads` row (e.g. a `last_opened_at`
+column) would throw away the per-event detail that makes intent scoring
+possible, so the raw events are kept and any per-lead summary (an
+engagement score, a "last seen") is *derived* from them, not stored in
+place of them.
+
+The join key is `uid`, which is deliberately the lead's existing
+`place_id` — no new identity system is introduced. Every demo link carries
+`?uid={place_id}`, so an incoming event maps one-to-one back to a lead
+already in the database. This is why v1 needs no new lead-identity work:
+the identifier already exists from the scrape.
+
+## Engagement tracking is v1 single-tenant (our own leads only), but the schema is multi-tenant-aware from day one
+
+v1 tracks only our own outreach — links we send to leads we scraped. It is
+explicitly not a multi-client product yet. However, the `link_events`
+table carries a `tenant_id` column from the start, defaulted to a single
+constant (e.g. `"self"`) for all v1 rows. This costs nothing now and means
+that if we later replicate this for a client (their own site, their own
+visitors), it's a matter of writing rows under a different `tenant_id` and
+filtering by it — not a schema migration or a rewrite. This mirrors the
+existing project principle of paying a tiny cost now to keep a future
+option open cheaply (the same reasoning behind config-driven verticals:
+generality is cheap if designed in, expensive if retrofitted).
+
+We are NOT building tenant isolation, per-tenant auth, or a client-facing
+view in v1 — only leaving the column in place. Those are deferred (see
+ROADMAP.md). The decision here is narrow: don't hardcode single-tenancy
+into the schema in a way that would force a migration later.
+
+## Traffic source is captured as an explicit `src` link param, with referrer as fallback attribution
+
+Each demo link carries an explicit `?src=` tag identifying the channel it
+was sent through (`whatsapp`, `gmb`, `insta`, etc.). This is the primary
+attribution signal because it's unambiguous — we set it when we generate
+the link. Where `src` is absent (someone typed the URL, or a channel we
+didn't tag), attribution falls back to deriving a source from the
+browser's `document.referrer` (search engine referrer — `organic`, no
+referrer — `direct`). This two-tier approach (explicit tag first, referrer
+fallback second) is deliberately the same shape as `niche_tag`'s
+"authoritative signal first, inferred fallback second" pattern, for the
+same reason: the explicit signal is trustworthy when present, and the
+inferred one covers the rest rather than leaving it blank.
+
+This is what lets the same event data answer "which of MY channels is
+working" (via `src`) — the segregation of google / direct / organic /
+message traffic is derived from `src` + `referrer` together, not from any
+single field.
+
+## The event-capture endpoint requires a persistent host — this couples engagement tracking to the deployment decision
+
+Netlify (where the demo sites are hosted) serves static files and cannot
+persist incoming event data — it has no long-running process and no
+persistent store. Capturing events therefore requires an endpoint that
+runs somewhere persistent and writes to the leads database. This is the
+same persistent-host requirement the Streamlit dashboard has, and the same
+requirement the (still open) deployment decision is about. These are not
+three separate hosting problems — the tracker endpoint and the dashboard
+can and should share one persistent host with access to `data/leads.db`.
+Engagement tracking cannot ship its storage half until that host exists;
+the demo-side event-firing (the browser JS) can be built independently and
+simply has nowhere to POST until then.
+
+## Consent / DPDP is a gating item before scaling engagement tracking, not a v1 blocker for our own use
+
+Tracking individual behavior and tying it to an identity is regulated
+under India's DPDP Act — a different and stricter regime than scraping
+public business listings. For v1 (our own outreach, internal use, low
+volume, playground stage) this is acceptable to build and test. But it is
+explicitly flagged as a gating item before (a) scaling volume and
+especially (b) offering the multi-client product, where a consenting
+site-visitor model with a visible notice is the defensible design. This
+sits in the same category as the already-noted TRAI/DND and DLT/SMS risks:
+known, deferred, must-resolve-before-scale — not a reason to avoid the
+playground build, but not something to quietly skip either.
+
+## WhatsApp outreach uses wa.me click-to-chat links, not WhatsApp Web automation or the Business API
+
+The "Send WhatsApp" dashboard action generates a `https://wa.me/{phone}?text=...`
+link and nothing more — clicking it opens WhatsApp with the message
+pre-filled, and the user still has to review and press send. Two more
+capable-looking alternatives were rejected:
+
+- **WhatsApp Web automation** (driving whatsapp.web via a browser
+  automation tool to actually click send) was rejected because it runs
+  through the operator's real personal/business WhatsApp number over an
+  unofficial, ToS-violating path — the ban risk lands on that real number,
+  not on some disposable resource. That risk is not worth the marginal
+  convenience of skipping one click.
+- **The WhatsApp Business API** was rejected for now because it requires
+  DLT registration, Meta template pre-approval for every message shape,
+  and a per-message cost — a real onboarding and compliance lift that
+  isn't justified for manually-reviewed, low-volume outreach. It remains
+  worth revisiting if this ever becomes a managed-outreach product
+  (send-on-someone's-behalf, at volume) rather than a personal-use tool —
+  tracked in ROADMAP.md as a deferred item, not ruled out permanently.
+
+wa.me was chosen because it needs no account setup, no approval process,
+and no API key, and it keeps a human in the loop on every message sent —
+consistent with this project's existing posture on outbound contact (no
+auto-dialing, no bulk SMS blast, manual review at the point of contact).
+
+## Outreach message templates are per-segment_tag, in their own config file
+
+`config/message_templates.yaml` holds one message template per
+`segment_tag` (`no_digital_presence`, `reputation_angle`,
+`visibility_angle`, `general_outreach`), not hardcoded in `leadgen/messaging.py`.
+This follows the same principle as `niche_keywords` living in each
+vertical's config rather than in code: message wording is exactly the
+kind of thing that gets tuned repeatedly based on what's actually landing
+replies, and that iteration shouldn't require touching Python. `segment_tag`
+was already the pitch-angle signal computed by the filter layer (see the
+qualifying-filter decision above) — reusing it here as the template key
+means outreach copy is automatically matched to the reason a lead was
+segmented that way, with no new classification logic.
+
+A missing or unrecognized `segment_tag` falls back to the
+`general_outreach` template, and a lead with no name on file has the name
+dropped from the greeting rather than rendering "Namaste None" — both
+handled in `leadgen/messaging.py`'s `build_message`, not by requiring
+every template author to guard for it.
+
+## Directional zones are one config file per zone, using the same category
+
+A vertical can be split into `core`/`north`/`south`/`east`/`west` with one
+config per zone and an optional `zone` field. This lets a city be scraped
+in affordable pieces. `zone` is a label: the search is still driven by
+`sub_areas`. All zones of a vertical keep the same `category`, so
+`scraped_subareas` and the dashboard treat them as one vertical. Each
+sub-area must therefore belong to only one zone — the second zone to list
+it would skip it. `tests/test_zones.py` checks this.
+
+## The online leads page is one encrypted file, with no database
+
+`leadgen/leads_page.py` puts every lead inside a single static page and
+uploads it to its own Netlify site after each scrape. An online database
+with an API and login was considered and rejected: for one user it adds
+three things to run in exchange for syncing status back.
+
+- **Encrypted, not just unlisted.** The page has a public address and holds
+  phone numbers, so leads are AES-256-GCM encrypted with a key derived from
+  `LEADS_PAGE_PASSWORD`. The file can be downloaded and guessed at offline,
+  which is why short passwords are refused.
+- **Fixed salt per site.** A phone keeps the derived key, not the password.
+  A new salt each time would ask for the password after every scrape.
+- **Never committed.** The repo is public, so the page is uploaded directly
+  and its address lives in `.env`.
+- **Accepted cost:** status and notes set on the phone don't sync back.

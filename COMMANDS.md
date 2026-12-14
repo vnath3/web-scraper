@@ -28,6 +28,17 @@ python main.py run --config config/sources_broker.yaml     # 7-day test: real es
 python main.py run --config config/sources_coaching.yaml   # 7-day test: coaching institutes
 ```
 
+Coaching classes are split into one config per city zone, so each can be
+run on its own:
+
+```bash
+python main.py run --config config/sources_coaching_core.yaml
+python main.py run --config config/sources_coaching_north.yaml
+python main.py run --config config/sources_coaching_south.yaml
+python main.py run --config config/sources_coaching_east.yaml
+python main.py run --config config/sources_coaching_west.yaml
+```
+
 ```bash
 python main.py run --config config/sources.yaml --force-rescrape
 ```
@@ -110,6 +121,19 @@ touching a terminal:
   it through the same `SourceConfig` pydantic model the CLI uses. Won't
   silently overwrite an existing file; requires an explicit "Overwrite
   existing config" checkbox.
+- **Send WhatsApp** (per lead row) opens a `wa.me` click-to-chat link in a
+  new tab with an outreach message pre-filled, picked by the lead's
+  `segment_tag` and merging in its name and niche. This does not send
+  anything automatically — WhatsApp opens with a draft, and you review and
+  press send yourself. A "Message preview" column shows the exact text
+  before you click, and leads with no mobile number (missing or landline) show "(no mobile
+  number)" instead of a link. Message wording lives in
+  `config/message_templates.yaml`, one template per `segment_tag`
+  (`no_digital_presence`, `reputation_angle`, `visibility_angle`,
+  `general_outreach`) — edit that file to change the copy, no code change
+  needed. Its `business_labels` block sets how each niche or category reads
+  in a message (`school_tuition` becomes "tuition centre"); add a line there
+  when you add a vertical.
 - **Run Scraper** (appears once a config is saved or selected from the
   dropdown of everything in `config/`) shows current API budget usage,
   warns before a run that would push close to the monthly limit, and
@@ -118,6 +142,28 @@ touching a terminal:
 - This goes through the exact same `run_stream` generator in `main.py`
   that the CLI's `run` command wraps — no separate/duplicated scrape
   logic, no subprocess.
+
+## Leads page (on your phone)
+
+```bash
+python main.py publish
+python main.py publish --force
+```
+
+Uploads all leads to a private page on Netlify with **Call** and
+**WhatsApp** buttons, filters, status, notes and follow-up dates. It also
+runs by itself at the end of every `run` (CLI or dashboard), so use
+`publish` only after a failed upload or after editing message wording.
+Nothing is uploaded if the leads haven't changed; `--force` uploads anyway.
+
+- Needs `LEADS_PAGE_SITE_ID`, `LEADS_PAGE_PASSWORD` (12+ characters) and
+  `NETLIFY_AUTH_TOKEN` in `.env`; `LEADS_PAGE_URL` is only printed. Without
+  them a run still works and says the page was not updated.
+- The leads are encrypted with the password. Changing it locks every phone
+  until the new one is entered.
+- Status, notes and follow-up dates set on the phone stay in that phone's
+  browser. They don't reach `data/leads.db`, and clearing browser data
+  erases them. A value set on the phone wins over the one in the database.
 
 ## Maintenance / verification
 

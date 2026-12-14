@@ -15,7 +15,14 @@ from leadgen.enrichment import ENRICHMENT_SOURCES
 from leadgen.exporter import export_to_csv
 from leadgen.filters import apply_filter
 from leadgen.niche import assign_niche_tag
-from leadgen.places_client import ApiCallCounter, get_place_details, text_search
+from leadgen.places_client import (
+    ApiCallCounter,
+    bounding_box,
+    get_place_details,
+    locate_area,
+    text_search,
+    within_radius,
+)
 from leadgen.storage import (
     count_leads_needing_enrichment,
     get_calls_this_month,
@@ -76,9 +83,13 @@ def run_stream(config_path: str, force_rescrape: bool = False) -> Iterator[str]:
     budget_exceeded = False
     subareas_skipped = 0
     subareas_scraped = 0
+    subareas_not_located: List[str] = []
 
     # place_id -> (basic search result, sub_area it was found in)
     found: Dict[str, Dict[str, Any]] = {}
+
+    if config.zone:
+        yield f"Zone: {config.zone}"
 
     for sub_area in config.sub_areas:
         last_scraped_at = get_subarea_last_scraped(config.category, sub_area)
@@ -97,8 +108,30 @@ def run_stream(config_path: str, force_rescrape: bool = False) -> Iterator[str]:
 
         yield f"Searching {sub_area}..."
         query = f"{config.category} in {sub_area}, {config.location}"
-        results = text_search(query, counter=counter)
-        for place in results:
+        area = locate_area(f"{sub_area}, {config.location}", counter=counter)
+        if area is None:
+            # Not marked as scraped, so a corrected config can retry it.
+            yield f"  could not find {sub_area} on Google — skipped, check its spelling"
+            subareas_not_located.append(sub_area)
+            continue
+
+        if config.api_budget is not None:
+            ok, message = _check_budget(config.api_budget, warned)
+            if message:
+                yield message
+            if not ok:
+                budget_exceeded = True
+                break
+
+        results = text_search(
+            query,
+            location_restriction=bounding_box(area, config.radius_meters),
+            counter=counter,
+        )
+        in_range = [
+            p for p in results if within_radius(p.get("location"), area, config.radius_meters)
+        ]
+        for place in in_range:
             place_id = place.get("place_id")
             if not place_id:
                 continue
@@ -109,7 +142,10 @@ def run_stream(config_path: str, force_rescrape: bool = False) -> Iterator[str]:
             config.category, sub_area, datetime.now(timezone.utc).isoformat()
         )
         subareas_scraped += 1
-        yield f"  found {len(results)} place(s) in {sub_area}"
+        yield (
+            f"  found {len(in_range)} place(s) within {config.radius_meters} m of "
+            f"{area.name} ({area.latitude:.4f}, {area.longitude:.4f})"
+        )
 
     total_found = len(found)
     qualified_count = 0
@@ -178,6 +214,8 @@ def run_stream(config_path: str, force_rescrape: bool = False) -> Iterator[str]:
         f"{subareas_skipped} sub-areas skipped (already scraped), "
         f"{subareas_scraped} sub-areas scraped this run"
     )
+    if subareas_not_located:
+        yield f"Sub-areas not found on Google: {', '.join(subareas_not_located)}"
     yield f"Total places found:     {total_found}"
     yield f"Total qualified leads:  {qualified_count}"
     yield f"Total dropped:          {dropped_count}"
@@ -188,9 +226,26 @@ def run_stream(config_path: str, force_rescrape: bool = False) -> Iterator[str]:
     yield f"Total API calls this month: {get_calls_this_month()}"
 
 
+def run_and_publish(config_path: str, force_rescrape: bool = False) -> Iterator[str]:
+    """run_stream, then refresh the online leads page. Used by the CLI and dashboard."""
+    from leadgen.leads_page import publish_after_run
+
+    yield from run_stream(config_path, force_rescrape=force_rescrape)
+    yield from publish_after_run()
+
+
 def run(config_path: str, force_rescrape: bool = False) -> None:
-    for line in run_stream(config_path, force_rescrape=force_rescrape):
+    for line in run_and_publish(config_path, force_rescrape=force_rescrape):
         print(line)
+
+
+def publish(force: bool) -> None:
+    from leadgen.leads_page import LeadsPageError, publish as publish_page
+
+    try:
+        print(publish_page(force=force))
+    except LeadsPageError as exc:
+        raise SystemExit(f"Leads page not updated: {exc}") from exc
 
 
 def enrich(config_path: str) -> None:
@@ -329,6 +384,11 @@ def main() -> None:
         help="Set these leads to status=contacted with a follow-up date",
     )
 
+    publish_parser = subparsers.add_parser("publish", help="Update the online leads page now")
+    publish_parser.add_argument(
+        "--force", action="store_true", help="Upload even if nothing changed since the last time"
+    )
+
     args = parser.parse_args()
 
     if args.command == "run":
@@ -337,6 +397,8 @@ def main() -> None:
         enrich(args.config)
     elif args.command == "export":
         export(args.output)
+    elif args.command == "publish":
+        publish(args.force)
     elif args.command == "outreach":
         outreach(args.config, args.lang, args.limit, args.segment, args.output, args.mark_contacted)
 

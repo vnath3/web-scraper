@@ -1,0 +1,60 @@
+# WhatsApp outreach message templates, one per lead segment_tag.
+#
+# Placeholders, merged in by leadgen/messaging.py:
+#   {name}     the lead's business name
+#   {niche}    readable business type, from business_labels below
+#   {a_niche}  the same with "a"/"an" in front
+#
+# Edit freely — these are seed copy, not final. A missing segment_tag at
+# send time falls back to general_outreach.
+
+no_digital_presence: |
+  Namaste {name}, I came across your {niche} on Google. I help local businesses
+  in Sambhajinagar get a simple online page so customers can find you, see your
+  services, and message you directly on WhatsApp. I've actually made a quick
+  sample for a business like yours - can I share it? No cost to look.
+reputation_angle: |
+  Namaste {name}, I saw your {niche} online. I help local businesses here present
+  themselves better online and turn more of the people who find you into actual
+  customers. I've put together a quick example - mind if I share it?
+visibility_angle: |
+  Namaste {name}, I noticed your {niche} online but it doesn't seem to be getting
+  much visibility yet. I help Sambhajinagar businesses get found by more local
+  customers. I made a small sample for you - can I send it across?
+general_outreach: |
+  Namaste {name}, I help local businesses in Sambhajinagar with a simple,
+  effective online presence so customers can find and contact you easily. I've
+  made a quick sample for {a_niche} like yours - can I share it?
+
+# How a niche_tag or category reads inside a message. Use a singular noun that
+# fits "I came across your ...". A niche without a label uses its category's
+# label, then the category itself.
+business_labels:
+  # categories
+  coaching classes: coaching institute
+  architect: architecture firm
+  wholesaler: wholesale business
+  food caters: catering business
+  # coaching
+  school_tuition: tuition centre
+  competitive: entrance exam coaching institute
+  govt_exams: competitive exam coaching institute
+  skills: training institute
+  # clinic
+  dental: dental clinic
+  eye_care: eye clinic
+  physiotherapy: physiotherapy clinic
+  dermatology: skin clinic
+  orthopedic: orthopedic clinic
+  pediatric: children's clinic
+  gynecology: women's clinic
+  ent: ENT clinic
+  # salon
+  mens_salon: men's salon
+  womens_salon: ladies salon
+  unisex_salon: family salon
+  bridal_makeup: bridal makeup studio
+  spa_wellness: spa
+  hair_studio: hair studio
+  # architect
+  interior_design: interior design studio
