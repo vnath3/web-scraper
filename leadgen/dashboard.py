@@ -468,11 +468,11 @@ def _render_run_scraper_section(selected_filename: str) -> None:
     if config.api_budget:
         max_calls = config.api_budget.max_calls_per_month
         subareas_to_run = _estimate_subareas_to_run(config, force_rescrape)
-        projected_min = calls_used + subareas_to_run
+        projected_min = calls_used + 2 * subareas_to_run  # locate the area, then search it
         st.write(
             f"API budget: **{calls_used:,} / {max_calls:,}** calls used this month. "
             f"This run will hit at least {subareas_to_run} sub-area(s) "
-            f"(1+ call each; each qualifying place adds one more Place Details "
+            f"(2+ calls each; each qualifying place adds one more Place Details "
             f"call on top) — projected minimum usage: **{projected_min:,} / {max_calls:,}**."
         )
         warn_threshold = max_calls * config.api_budget.warn_at_percent / 100

@@ -29,6 +29,9 @@ class OutreachConfig(BaseModel):
 class SourceConfig(BaseModel):
     category: str = Field(..., min_length=1)
     location: str = Field(..., min_length=1)
+    # Which part of the city this config covers, when a vertical is split
+    # into one config per direction. The search itself uses sub_areas.
+    zone: Optional[Literal["core", "north", "south", "east", "west"]] = None
     sub_areas: List[str] = Field(..., min_length=1)
     radius_meters: int = 5000
     require_phone: bool = True
