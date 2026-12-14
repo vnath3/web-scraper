@@ -30,7 +30,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from leadgen.config_loader import SourceConfig, load_config  # noqa: E402
 from leadgen.messaging import build_message, build_whatsapp_url, load_labels, load_templates  # noqa: E402
 from leadgen.storage import get_subarea_last_scraped  # noqa: E402
-from main import run_stream  # noqa: E402
+from main import run_and_publish  # noqa: E402
 
 _REPO_ROOT = Path(__file__).resolve().parent.parent
 DB_PATH = _REPO_ROOT / "data" / "leads.db"
@@ -435,7 +435,7 @@ def _execute_run(config_path: str, force_rescrape: bool) -> None:
     log_placeholder = st.empty()
 
     try:
-        for line in run_stream(config_path, force_rescrape=force_rescrape):
+        for line in run_and_publish(config_path, force_rescrape=force_rescrape):
             log_lines.append(line)
             log_placeholder.code("\n".join(log_lines))
     except Exception as exc:  # noqa: BLE001 - surface any failure in the UI, don't crash the app

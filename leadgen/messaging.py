@@ -92,13 +92,34 @@ def build_message(
     return message
 
 
+def whatsapp_number(lead: Dict[str, Any]) -> Optional[str]:
+    """The lead's mobile as 91XXXXXXXXXX, or None if it only has a landline."""
+    return normalize_indian_mobile(str(lead.get("phone") or "")) or normalize_indian_mobile(
+        str(lead.get("enrichment_phone") or "")
+    )
+
+
+def build_call_number(lead: Dict[str, Any]) -> Optional[str]:
+    """Number for a tel: link, or None. Unlike WhatsApp, landlines are fine."""
+    for field in ("phone", "enrichment_phone"):
+        if _is_missing(lead.get(field)):
+            continue
+        listed = re.sub(r"\D", "", str(lead[field]))
+        digits = listed.lstrip("0")
+        if len(digits) == 10:
+            return f"+91{digits}"
+        if len(digits) == 12 and digits.startswith("91"):
+            return f"+{digits}"
+        if digits:  # short or toll-free numbers: dial as listed
+            return listed
+    return None
+
+
 def build_whatsapp_url(
     lead: Dict[str, Any], templates: Dict[str, str], labels: Optional[Dict[str, str]] = None
 ) -> Optional[str]:
     """Return a https://wa.me/{phone}?text={message} URL, or None with no mobile number."""
-    phone = normalize_indian_mobile(str(lead.get("phone") or "")) or normalize_indian_mobile(
-        str(lead.get("enrichment_phone") or "")
-    )
+    phone = whatsapp_number(lead)
     if not phone:
         return None
     return whatsapp_url(phone, build_message(lead, templates, labels))
