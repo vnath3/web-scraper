@@ -44,6 +44,20 @@ silently upgrades the billing tier for that call — a mistake here is a
 billing mistake, not just a data mistake, so this boundary is treated as
 a hard constraint rather than a preference.
 
+## radius_meters is enforced around each sub-area's own centre
+
+Naming a sub-area in the query is only a hint to Google: an early run for
+one side of the city came back with mostly city-centre businesses. Each
+sub-area is therefore located first (one extra Text Search call, same
+billing tier), the search is restricted to a box around that point, and
+results in the box's corners are dropped by distance. This happens before
+Place Details, so out-of-area places don't use budget.
+
+The centre is looked up rather than stored in config so adding a vertical
+still only needs sub-area names. The run prints the place and coordinates
+it matched, so a wrong match is visible. A sub-area Google can't find is
+skipped and not marked as scraped.
+
 ## scraped_subareas tracking prevents re-spending budget on already-scraped areas
 
 Without this, every `run` would re-query every sub-area from scratch,

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 import os
 import time
 from dataclasses import dataclass
@@ -17,11 +18,14 @@ PLACE_DETAILS_URL = "https://places.googleapis.com/v1/places/{place_id}"
 TEXT_SEARCH_FIELD_MASK = (
     "places.id,places.displayName,places.formattedAddress,places.location"
 )
+# Same billing tier as TEXT_SEARCH_FIELD_MASK (types and location are Pro).
+LOCATE_AREA_FIELD_MASK = "places.displayName,places.location,places.types"
 PLACE_DETAILS_FIELD_MASK = (
     "id,displayName,formattedAddress,nationalPhoneNumber,websiteUri,"
     "businessStatus,rating,userRatingCount,types,primaryType"
 )
 
+EARTH_RADIUS_METERS = 6_371_000
 MAX_TEXT_SEARCH_PAGES = 3
 RETRY_ATTEMPTS = 3
 RETRY_BASE_DELAY_SECONDS = 1.0
@@ -96,9 +100,80 @@ def _request_with_retry(
     )
 
 
+@dataclass(frozen=True)
+class Area:
+    """A sub-area as Google located it."""
+
+    name: str
+    latitude: float
+    longitude: float
+
+
+def locate_area(query: str, counter: Optional[ApiCallCounter] = None) -> Optional[Area]:
+    """Find the centre of a named locality, or None if Google has no match.
+
+    Prefers real localities over roads, and roads over businesses that just
+    happen to have the area in their name.
+    """
+    headers = {
+        "Content-Type": "application/json",
+        "X-Goog-Api-Key": _get_api_key(),
+        "X-Goog-FieldMask": LOCATE_AREA_FIELD_MASK,
+    }
+    data = _request_with_retry(
+        "POST",
+        TEXT_SEARCH_URL,
+        headers,
+        {"textQuery": query, "pageSize": 5},
+        counter,
+        endpoint="text_search",
+    )
+
+    def rank(place: Dict[str, Any]) -> int:
+        types = place.get("types", [])
+        return 0 if "political" in types else 1 if "route" in types else 2
+
+    places = sorted((p for p in data.get("places", []) if p.get("location")), key=rank)
+    if not places:
+        return None
+    best = places[0]
+    return Area(
+        name=best.get("displayName", {}).get("text", ""),
+        latitude=best["location"]["latitude"],
+        longitude=best["location"]["longitude"],
+    )
+
+
+def bounding_box(area: Area, radius_meters: float) -> Dict[str, Any]:
+    """locationRestriction enclosing the circle (Text Search only takes rectangles)."""
+    d_lat = math.degrees(radius_meters / EARTH_RADIUS_METERS)
+    d_lng = d_lat / math.cos(math.radians(area.latitude))
+    return {
+        "rectangle": {
+            "low": {"latitude": area.latitude - d_lat, "longitude": area.longitude - d_lng},
+            "high": {"latitude": area.latitude + d_lat, "longitude": area.longitude + d_lng},
+        }
+    }
+
+
+def within_radius(
+    location: Optional[Dict[str, float]], area: Area, radius_meters: float
+) -> bool:
+    """True if location is inside the circle. A place without coordinates is kept."""
+    if not location:
+        return True
+    lat1, lat2 = math.radians(area.latitude), math.radians(location["latitude"])
+    d_lng = math.radians(location["longitude"] - area.longitude)
+    h = (
+        math.sin((lat2 - lat1) / 2) ** 2
+        + math.cos(lat1) * math.cos(lat2) * math.sin(d_lng / 2) ** 2
+    )
+    return 2 * EARTH_RADIUS_METERS * math.asin(math.sqrt(h)) <= radius_meters
+
+
 def text_search(
     query: str,
-    location_bias: Optional[Dict[str, Any]] = None,
+    location_restriction: Optional[Dict[str, Any]] = None,
     counter: Optional[ApiCallCounter] = None,
 ) -> List[Dict[str, Any]]:
     """Run a Text Search (New) query, paginating up to MAX_TEXT_SEARCH_PAGES pages.
@@ -113,8 +188,8 @@ def text_search(
     }
 
     body: Dict[str, Any] = {"textQuery": query}
-    if location_bias is not None:
-        body["locationBias"] = location_bias
+    if location_restriction is not None:
+        body["locationRestriction"] = location_restriction
 
     results: List[Dict[str, Any]] = []
     page_token: Optional[str] = None
