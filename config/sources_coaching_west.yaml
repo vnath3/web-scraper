@@ -1,9 +1,11 @@
+# Coaching / tuition institutes, Chhatrapati Sambhaji Nagar, zone: west
 category: "coaching classes"
 location: "Chhatrapati Sambhaji Nagar"
 zone: "west"
 sub_areas:
   - "Padegaon"
-  - "Nandanvan Colony"
+  - "Cantonment"
+  - "Nagar Naka"
   - "Bajaj Nagar"
   - "Waluj"
 radius_meters: 2000
