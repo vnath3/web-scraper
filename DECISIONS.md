@@ -162,7 +162,6 @@ taps and sends each one.
   columns — no new tables or columns.
 - **Output folder is git-ignored** — it holds prospects' phone numbers.
 
-<<<<<<< HEAD
 
 ## Engagement events live in a separate `link_events` table, keyed to leads by uid = place_id
 
@@ -292,7 +291,7 @@ A missing or unrecognized `segment_tag` falls back to the
 dropped from the greeting rather than rendering "Namaste None" — both
 handled in `leadgen/messaging.py`'s `build_message`, not by requiring
 every template author to guard for it.
-=======
+
 ## Directional zones are one config file per zone, using the same category
 
 A vertical can be split into `core`/`north`/`south`/`east`/`west` with one
@@ -302,4 +301,3 @@ in affordable pieces. `zone` is a label: the search is still driven by
 `scraped_subareas` and the dashboard treat them as one vertical. Each
 sub-area must therefore belong to only one zone — the second zone to list
 it would skip it. `tests/test_zones.py` checks this.
->>>>>>> origin/main
