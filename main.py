@@ -226,9 +226,26 @@ def run_stream(config_path: str, force_rescrape: bool = False) -> Iterator[str]:
     yield f"Total API calls this month: {get_calls_this_month()}"
 
 
+def run_and_publish(config_path: str, force_rescrape: bool = False) -> Iterator[str]:
+    """run_stream, then refresh the online leads page. Used by the CLI and dashboard."""
+    from leadgen.leads_page import publish_after_run
+
+    yield from run_stream(config_path, force_rescrape=force_rescrape)
+    yield from publish_after_run()
+
+
 def run(config_path: str, force_rescrape: bool = False) -> None:
-    for line in run_stream(config_path, force_rescrape=force_rescrape):
+    for line in run_and_publish(config_path, force_rescrape=force_rescrape):
         print(line)
+
+
+def publish(force: bool) -> None:
+    from leadgen.leads_page import LeadsPageError, publish as publish_page
+
+    try:
+        print(publish_page(force=force))
+    except LeadsPageError as exc:
+        raise SystemExit(f"Leads page not updated: {exc}") from exc
 
 
 def enrich(config_path: str) -> None:
@@ -367,6 +384,11 @@ def main() -> None:
         help="Set these leads to status=contacted with a follow-up date",
     )
 
+    publish_parser = subparsers.add_parser("publish", help="Update the online leads page now")
+    publish_parser.add_argument(
+        "--force", action="store_true", help="Upload even if nothing changed since the last time"
+    )
+
     args = parser.parse_args()
 
     if args.command == "run":
@@ -375,6 +397,8 @@ def main() -> None:
         enrich(args.config)
     elif args.command == "export":
         export(args.output)
+    elif args.command == "publish":
+        publish(args.force)
     elif args.command == "outreach":
         outreach(args.config, args.lang, args.limit, args.segment, args.output, args.mark_contacted)
 

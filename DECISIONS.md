@@ -301,3 +301,20 @@ in affordable pieces. `zone` is a label: the search is still driven by
 `scraped_subareas` and the dashboard treat them as one vertical. Each
 sub-area must therefore belong to only one zone — the second zone to list
 it would skip it. `tests/test_zones.py` checks this.
+
+## The online leads page is one encrypted file, with no database
+
+`leadgen/leads_page.py` puts every lead inside a single static page and
+uploads it to its own Netlify site after each scrape. An online database
+with an API and login was considered and rejected: for one user it adds
+three things to run in exchange for syncing status back.
+
+- **Encrypted, not just unlisted.** The page has a public address and holds
+  phone numbers, so leads are AES-256-GCM encrypted with a key derived from
+  `LEADS_PAGE_PASSWORD`. The file can be downloaded and guessed at offline,
+  which is why short passwords are refused.
+- **Fixed salt per site.** A phone keeps the derived key, not the password.
+  A new salt each time would ask for the password after every scrape.
+- **Never committed.** The repo is public, so the page is uploaded directly
+  and its address lives in `.env`.
+- **Accepted cost:** status and notes set on the phone don't sync back.

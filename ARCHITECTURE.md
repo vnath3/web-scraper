@@ -96,7 +96,7 @@ The "+ New Scrape Config" tab is not a read-only view: it builds a
 `SourceConfig`, validates it through the same pydantic model
 `config_loader.py` uses for the CLI, writes it to `config/` (never
 silently overwriting an existing file), and can trigger a run against it.
-That run goes through `main.py`'s `run_stream` generator — the identical
+That run goes through `main.py`'s `run_and_publish`, which wraps the `run_stream` generator — the identical
 code path `python main.py run` uses (orchestrator layer 2, fetch layer 3,
 filter layer 4, storage layer 6, budget layer 8 all included, unchanged)
 — so the dashboard has no separate scraping implementation. Progress is

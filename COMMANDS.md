@@ -141,6 +141,28 @@ touching a terminal:
   that the CLI's `run` command wraps — no separate/duplicated scrape
   logic, no subprocess.
 
+## Leads page (on your phone)
+
+```bash
+python main.py publish
+python main.py publish --force
+```
+
+Uploads all leads to a private page on Netlify with **Call** and
+**WhatsApp** buttons, filters, status, notes and follow-up dates. It also
+runs by itself at the end of every `run` (CLI or dashboard), so use
+`publish` only after a failed upload or after editing message wording.
+Nothing is uploaded if the leads haven't changed; `--force` uploads anyway.
+
+- Needs `LEADS_PAGE_SITE_ID`, `LEADS_PAGE_PASSWORD` (12+ characters) and
+  `NETLIFY_AUTH_TOKEN` in `.env`; `LEADS_PAGE_URL` is only printed. Without
+  them a run still works and says the page was not updated.
+- The leads are encrypted with the password. Changing it locks every phone
+  until the new one is entered.
+- Status, notes and follow-up dates set on the phone stay in that phone's
+  browser. They don't reach `data/leads.db`, and clearing browser data
+  erases them. A value set on the phone wins over the one in the database.
+
 ## Maintenance / verification
 
 ```bash
