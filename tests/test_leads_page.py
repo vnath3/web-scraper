@@ -31,13 +31,13 @@ class PageTests(unittest.TestCase):
     def test_leads_are_only_readable_with_the_password(self):
         with TemporaryDirectory() as tmp:
             db = Path(tmp) / "leads.db"
-            storage.insert_lead({"place_id": "p1", "name": "Glow </script>", "phone": "094052 06776", "category": "bakery"}, db)
+            storage.insert_lead({"place_id": "p1", "name": "Glow </script>", "phone": "090000 00001", "category": "bakery"}, db)
             leads = leads_page.collect_leads(db)
         html = leads_page.build_files(json.dumps({"leads": leads}).encode(), PASSWORD, "site")["/index.html"]
-        for secret in (b"Glow", b"06776", b"bakery", PASSWORD.encode()):
+        for secret in (b"Glow", b"90000 00001", b"9000000001", b"bakery", PASSWORD.encode()):
             self.assertNotIn(secret, html)
         lead = decrypt(html, PASSWORD)["leads"][0]
-        self.assertEqual((lead["tel"], lead["wa"]), ("+919405206776", "919405206776"))
+        self.assertEqual((lead["tel"], lead["wa"]), ("+919000000001", "919000000001"))
         with self.assertRaises(InvalidTag):
             decrypt(html, "wrong password")
 
@@ -92,8 +92,8 @@ class PublishTests(unittest.TestCase):
 class CallNumberTests(unittest.TestCase):
     def test_formats(self):
         cases = {
-            "094052 06776": "+919405206776",
-            "+91 94052-06776": "+919405206776",
+            "090000 00001": "+919000000001",
+            "+91 90000-00001": "+919000000001",
             "0240 233 1234": "+912402331234",
             "1800 123 4567": "18001234567",
             None: None,
