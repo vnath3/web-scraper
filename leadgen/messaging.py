@@ -12,35 +12,28 @@ from __future__ import annotations
 import re
 from pathlib import Path
 from typing import Any, Dict, Optional
-from urllib.parse import quote
 
 import yaml
 
+from leadgen.outreach import normalize_indian_mobile, whatsapp_url
+
 DEFAULT_SEGMENT_TAG = "general_outreach"
 DEFAULT_NICHE = "business"
+LABELS_KEY = "business_labels"
 
 
 def load_templates(path: str | Path) -> Dict[str, str]:
     """Read config/message_templates.yaml into a {segment_tag: template} dict."""
     with open(path, "r", encoding="utf-8") as f:
         data = yaml.safe_load(f) or {}
-    return {str(key): str(value) for key, value in data.items()}
+    return {str(key): str(value) for key, value in data.items() if key != LABELS_KEY}
 
 
-def _normalize_phone_for_whatsapp(phone: Optional[str]) -> Optional[str]:
-    """Digits-only, international-format phone for a wa.me URL, or None if unusable."""
-    if _is_missing(phone):
-        return None
-    digits = re.sub(r"\D", "", str(phone))
-    if not digits:
-        return None
-    if digits.startswith("0") and len(digits) == 11:
-        digits = digits[1:]
-    if len(digits) == 10:
-        digits = "91" + digits
-    if len(digits) < 10:
-        return None
-    return digits
+def load_labels(path: str | Path) -> Dict[str, str]:
+    """Read the business_labels block: {niche_tag or category, lowercased: label}."""
+    with open(path, "r", encoding="utf-8") as f:
+        data = yaml.safe_load(f) or {}
+    return {str(k).strip().lower(): str(v) for k, v in (data.get(LABELS_KEY) or {}).items()}
 
 
 def _is_missing(value: Any) -> bool:
@@ -54,16 +47,28 @@ def _is_missing(value: Any) -> bool:
     return False
 
 
-def _resolve_niche(lead: Dict[str, Any]) -> str:
-    niche = lead.get("niche_tag")
-    if _is_missing(niche) or str(niche).strip().lower() == "unspecified":
-        niche = lead.get("category")
-    if _is_missing(niche):
-        return DEFAULT_NICHE
-    return str(niche).strip()
+def _resolve_niche(lead: Dict[str, Any], labels: Dict[str, str]) -> str:
+    """Readable business type: niche_tag's label, else category's label, else category.
+
+    niche_tag is an internal key, so it is never shown as-is.
+    """
+    for field in ("niche_tag", "category"):
+        value = lead.get(field)
+        if not _is_missing(value):
+            label = labels.get(str(value).strip().lower())
+            if label:
+                return label
+    category = lead.get("category")
+    return DEFAULT_NICHE if _is_missing(category) else str(category).strip()
 
 
-def build_message(lead: Dict[str, Any], templates: Dict[str, str]) -> str:
+def _with_article(noun: str) -> str:
+    return f"{'an' if noun[:1].lower() in 'aeiou' else 'a'} {noun}"
+
+
+def build_message(
+    lead: Dict[str, Any], templates: Dict[str, str], labels: Optional[Dict[str, str]] = None
+) -> str:
     """Merge the segment_tag's template with this lead's name/niche.
 
     Falls back to the general_outreach template if segment_tag is missing
@@ -77,9 +82,9 @@ def build_message(lead: Dict[str, Any], templates: Dict[str, str]) -> str:
 
     name = lead.get("name")
     name = "" if _is_missing(name) else str(name).strip()
-    niche = _resolve_niche(lead)
+    niche = _resolve_niche(lead, labels or {})
 
-    message = template.format(name=name, niche=niche)
+    message = template.format(name=name, niche=niche, a_niche=_with_article(niche))
     if not name:
         # Cleans the "Namaste ," artifact left by an empty {name}.
         message = re.sub(r"[ \t]+,", ",", message)
@@ -87,10 +92,13 @@ def build_message(lead: Dict[str, Any], templates: Dict[str, str]) -> str:
     return message
 
 
-def build_whatsapp_url(lead: Dict[str, Any], templates: Dict[str, str]) -> Optional[str]:
-    """Return a https://wa.me/{phone}?text={message} URL, or None with no usable phone."""
-    phone = _normalize_phone_for_whatsapp(lead.get("phone"))
+def build_whatsapp_url(
+    lead: Dict[str, Any], templates: Dict[str, str], labels: Optional[Dict[str, str]] = None
+) -> Optional[str]:
+    """Return a https://wa.me/{phone}?text={message} URL, or None with no mobile number."""
+    phone = normalize_indian_mobile(str(lead.get("phone") or "")) or normalize_indian_mobile(
+        str(lead.get("enrichment_phone") or "")
+    )
     if not phone:
         return None
-    message = build_message(lead, templates)
-    return f"https://wa.me/{phone}?text={quote(message, safe='')}"
+    return whatsapp_url(phone, build_message(lead, templates, labels))

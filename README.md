@@ -219,8 +219,8 @@ SQLite's `mode=ro`, so no accidental writes) at `http://localhost:8501`:
   category if niche is unspecified). This is link generation only: no
   automation, no WhatsApp API, nothing sends itself — you still review the
   draft in WhatsApp and press send. A "Message preview" column shows the
-  exact text before you click; leads with no usable phone show "(no phone
-  on file)" instead of a link. Wording is editable per `segment_tag` in
+  exact text before you click; leads with no mobile number (missing or
+  landline) show "(no mobile number)" instead of a link. Wording is editable per `segment_tag` in
   `config/message_templates.yaml`.
 
 This is a local-only tool with no authentication — don't expose it beyond

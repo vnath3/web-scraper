@@ -28,7 +28,7 @@ from pydantic import ValidationError
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from leadgen.config_loader import SourceConfig, load_config  # noqa: E402
-from leadgen.messaging import build_message, build_whatsapp_url, load_templates  # noqa: E402
+from leadgen.messaging import build_message, build_whatsapp_url, load_labels, load_templates  # noqa: E402
 from leadgen.storage import get_subarea_last_scraped  # noqa: E402
 from main import run_stream  # noqa: E402
 
@@ -101,6 +101,12 @@ def _load_message_templates() -> Dict[str, str]:
     if not MESSAGE_TEMPLATES_PATH.exists():
         return {}
     return load_templates(MESSAGE_TEMPLATES_PATH)
+
+
+def _load_business_labels() -> Dict[str, str]:
+    if not MESSAGE_TEMPLATES_PATH.exists():
+        return {}
+    return load_labels(MESSAGE_TEMPLATES_PATH)
 
 
 def _save_changes(changes: Dict[str, Dict[str, Optional[str]]]) -> None:
@@ -213,10 +219,11 @@ def _render_category_tab(category: str, category_df: pd.DataFrame) -> None:
     display_df["follow_up_date"] = pd.to_datetime(display_df["follow_up_date"], errors="coerce")
 
     templates = _load_message_templates()
+    labels = _load_business_labels()
     lead_records = category_df.set_index("place_id").to_dict(orient="index")
-    whatsapp_urls = [build_whatsapp_url(lead_records[pid], templates) for pid in display_df.index]
+    whatsapp_urls = [build_whatsapp_url(lead_records[pid], templates, labels) for pid in display_df.index]
     display_df["whatsapp_message"] = [
-        build_message(lead_records[pid], templates) if url else "(no phone on file)"
+        build_message(lead_records[pid], templates, labels) if url else "(no mobile number)"
         for pid, url in zip(display_df.index, whatsapp_urls)
     ]
     display_df["whatsapp_url"] = whatsapp_urls

@@ -1,8 +1,9 @@
 # WhatsApp outreach message templates, one per lead segment_tag.
 #
-# Placeholders: {name} (lead's business name) and {niche} (lead's niche_tag,
-# falling back to category if niche_tag is missing/unspecified) are merged
-# in by leadgen/messaging.py before the message is opened in WhatsApp.
+# Placeholders, merged in by leadgen/messaging.py:
+#   {name}     the lead's business name
+#   {niche}    readable business type, from business_labels below
+#   {a_niche}  the same with "a"/"an" in front
 #
 # Edit freely — these are seed copy, not final. A missing segment_tag at
 # send time falls back to general_outreach.
@@ -23,4 +24,37 @@ visibility_angle: |
 general_outreach: |
   Namaste {name}, I help local businesses in Sambhajinagar with a simple,
   effective online presence so customers can find and contact you easily. I've
-  made a quick sample for a {niche} like yours - can I share it?
+  made a quick sample for {a_niche} like yours - can I share it?
+
+# How a niche_tag or category reads inside a message. Use a singular noun that
+# fits "I came across your ...". A niche without a label uses its category's
+# label, then the category itself.
+business_labels:
+  # categories
+  coaching classes: coaching institute
+  architect: architecture firm
+  wholesaler: wholesale business
+  food caters: catering business
+  # coaching
+  school_tuition: tuition centre
+  competitive: entrance exam coaching institute
+  govt_exams: competitive exam coaching institute
+  skills: training institute
+  # clinic
+  dental: dental clinic
+  eye_care: eye clinic
+  physiotherapy: physiotherapy clinic
+  dermatology: skin clinic
+  orthopedic: orthopedic clinic
+  pediatric: children's clinic
+  gynecology: women's clinic
+  ent: ENT clinic
+  # salon
+  mens_salon: men's salon
+  womens_salon: ladies salon
+  unisex_salon: family salon
+  bridal_makeup: bridal makeup studio
+  spa_wellness: spa
+  hair_studio: hair studio
+  # architect
+  interior_design: interior design studio
